@@ -1,5 +1,6 @@
 """Loading data. Nothing here interprets it."""
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -25,3 +26,11 @@ def load_ud(path: Path) -> list[dict]:
 def load_labels(path: Path) -> pd.DataFrame:
     """Return hand labels from a CSV file."""
     return pd.read_csv(path)
+
+
+def export_stats(path: Path) -> pd.DataFrame:
+    """Return the export statistics stored in each Parquet file's metadata, one row per file."""
+    files = sorted(Path(path).glob("*.parquet"))
+    return pd.DataFrame(
+        [json.loads(pq.read_schema(f).metadata[b"export"]) for f in files]
+    )

@@ -8,9 +8,12 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "conllu>=6.1.1",
     "estnltk==1.7.5",
     "pandas>=3.0.6",
+    "psycopg2-binary>=2.9.13",
     "pyarrow>=26.0.0",
+    "python-dotenv>=1.2.4",
 ]
 
 [build-system]
