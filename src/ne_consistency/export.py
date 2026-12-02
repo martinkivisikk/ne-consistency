@@ -1,8 +1,7 @@
-"""How the Parquet data in data/ was made from the Koondkorpus database and the UD treebanks."""
+"""Export from the Koondkorpus database and the UD treebanks."""
 
 # Rerun with: uv run python -m ne_consistency.export
-# Finished files are skipped, so an interrupted export can simply be started
-# again. The full database export took about 8 hours.
+# Finished files are skipped, so an interrupted export can simply be started again.
 
 import json
 import os
@@ -24,9 +23,9 @@ from estnltk.storage.postgres.queries.missing_layer_query import MissingLayerQue
 from estnltk.storage.postgres.queries.slice_query import SliceQuery
 from psycopg2.sql import SQL
 
+from ne_consistency.io import DATA, ROOT
 from ne_consistency.tagger import sentence_from_text
 
-ROOT = Path(__file__).resolve().parents[2]
 COLLECTION = "koondkorpus_sentences"
 NE_LAYER = "v171_named_entities"
 NE_TAGS = ("PER", "LOC", "ORG")
@@ -247,18 +246,17 @@ def export_ud(conllu_path: Path, path: Path) -> int:
 
 def main() -> None:
     """Export the UD treebanks and the Koondkorpus sentences, skipping files that exist."""
-    data = ROOT / "data"
     for treebank in ("EDT", "EWT"):
         for split in ("train", "dev", "test"):
-            path = data / f"ud_{treebank.lower()}_{split}.parquet"
+            path = DATA / f"ud_{treebank.lower()}_{split}.parquet"
             conllu_path = (
-                data
+                DATA
                 / f"UD_Estonian-{treebank}"
                 / f"et_{treebank.lower()}-ud-{split}.conllu"
             )
             if not path.exists():
                 print(f"{path.name}: {export_ud(conllu_path, path)} sentences")
-    export_all(data / "full")
+    export_all(DATA / "full")
 
 
 if __name__ == "__main__":

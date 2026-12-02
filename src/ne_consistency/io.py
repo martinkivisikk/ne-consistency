@@ -6,6 +6,15 @@ from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as pq
+from tqdm import tqdm
+
+# found from this file's place in src/ne_consistency/, so it does not depend
+# on the folder a script or notebook is started from
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data"
+CHAT_START = (
+    19256634  # text_id from here on is the chat section, left out of the main analysis
+)
 
 
 def iter_sentences(path: Path, max_id: int | None = None) -> Iterator[dict]:
@@ -16,6 +25,13 @@ def iter_sentences(path: Path, max_id: int | None = None) -> Iterator[dict]:
     filters = [("text_id", "<", max_id)] if max_id is not None else None
     for f in files:
         yield from pq.read_table(f, filters=filters).to_pylist()
+
+
+def corpus(n_files: int | None = None, chat: bool = False) -> Iterator[dict]:
+    """Yield the sentences of data/full, from the first n_files files or all of them, with a progress bar."""
+    files = sorted((DATA / "full").glob("*.parquet"))[:n_files]
+    for f in tqdm(files, desc="files"):
+        yield from iter_sentences(f, max_id=None if chat else CHAT_START)
 
 
 def load_ud(path: Path) -> list[dict]:
