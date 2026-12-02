@@ -448,12 +448,10 @@ horvaat
 hotelliärimees
 hulgimüüja
 humorist
-hundikoer
 huvijuht
 huviline
 häkker
 härra
-härrased
 härrasmees
 hõbedamees
 hõbemedalimees
@@ -630,10 +628,8 @@ kardisõitja
 karikakaitsja
 karikaturist
 karikavõitja
-karupoeg
 kasahh
 kaskadöör
-kass
 kassapidaja
 kassiir
 kasuema
@@ -833,7 +829,6 @@ kriitik
 kriminaalhooldusametnik
 kriminaalkomissar
 kriminaalpolitseinik
-krokodill
 kroonik
 kroonprints
 kroonprintsess
@@ -921,7 +916,6 @@ leedi
 leedulane
 leedulanna
 leegionär
-lehm
 leidur
 leitnant
 leiutaja
@@ -933,7 +927,6 @@ lesk
 levidirektor
 levitaja
 liberaal
-liblikas
 libretist
 lihtliige
 liider
@@ -1085,7 +1078,6 @@ mehhiklane
 meigikunstnik
 meister
 meisterkokk
-meistritiitel
 memm
 mentor
 menukirjanik
@@ -1299,14 +1291,12 @@ paleontoloog
 palestiinlane
 palgamõrvar
 pallur
-pan
 pangaröövel
 pangatöötaja
 pankrotihaldur
 pankur
 pantvang
 papa
-papagoi
 papi
 pardainsener
 paremkaitsja
@@ -1599,7 +1589,6 @@ rahvaluuleteadlane
 rahvamuusik
 rahvasaadik
 rahvastikuminister
-rahvus
 rahvuskaaslane
 rahvuskangelane
 rahvuslane
@@ -1640,7 +1629,6 @@ rentnik
 reporter
 resident
 restauraator
-retriiver
 reumatoloog
 revident
 revolutsionäär
@@ -1906,7 +1894,6 @@ teoloog
 teoreetik
 teostaja
 terapeut
-terjer
 terrorist
 tervishoiuminister
 tervishoiuvolinik
@@ -1944,7 +1931,6 @@ tootehaldur
 tootja
 tootmisdirektor
 tootmisjuhataja
-traavel
 traktorist
 transiidiärimees
 transpordidirektor
@@ -1985,7 +1971,6 @@ täditütar
 täiskasvanu
 täitevdirektor
 täitja
-täkk
 täpsuskütt
 tõkkejooksja
 tõkkesprinter
@@ -2142,7 +2127,6 @@ visionäär
 viskemees
 vokalist
 volinik
-von
 vormelipiloot
 vormelisõitja
 vutimees
