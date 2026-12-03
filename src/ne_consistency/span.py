@@ -47,7 +47,8 @@ def case(sent: dict, i: int) -> str | None:
 
 def roots(span: Span) -> list[int]:
     """Return the span words whose parent is outside the span."""
-    # a span with exactly one root is a complete subtree of the sentence
+    # A span with exactly one root is connected in the tree. It is the root's
+    # whole subtree only if no outside word attaches into it (incoming_arcs).
     return [i for i in span.words if parent(span.sent, i) not in span.words]
 
 

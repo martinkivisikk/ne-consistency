@@ -1,4 +1,4 @@
-"""Loading data. Nothing here interprets it."""
+"""Loading data."""
 
 import json
 from collections.abc import Iterator
