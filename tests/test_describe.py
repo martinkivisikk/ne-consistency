@@ -1,11 +1,14 @@
-from sentences import CUT, WHOLE
+from sentences import CUT, INITIAL, WHOLE
 
 from ne_consistency.describe import (
     Context,
+    capital_lemmas,
+    capital_pairs,
     context,
     count,
     is_known_name,
     name_index,
+    pair_table,
     shape,
     subphrases,
 )
@@ -40,3 +43,48 @@ def test_count():
         ("LOC", "LOC [flat LOC] [flat LOC]"): 1,
         ("LOC", "LOC + LOC"): 2,
     }
+
+
+def test_capital_pairs():
+    salt_lake, lake_city = capital_pairs(WHOLE)
+    assert (salt_lake.a, salt_lake.b, salt_lake.i) == ("salt", "lake", 2)
+    assert (salt_lake.deprel, salt_lake.direction) == ("flat", "ba")
+    assert (salt_lake.ne, salt_lake.tag) == ("same", "LOC")
+    # Lake and Citys both attach to Salt, so there is no arc between them
+    assert (lake_city.deprel, lake_city.direction) == ("", "")
+    assert lake_city.a_inflected is False
+    assert capital_pairs(CUT)[0].ne == "one"
+    # the left word of a pair never starts the sentence, even after punctuation
+    assert capital_pairs(INITIAL) == []
+    assert capital_lemmas(INITIAL) == ["york"]
+
+
+def test_capital_pairs_inflected_and_reversed():
+    # "Ta elab Saltis Lake ." with Saltis flat to Lake: an inflected left word, arc A -> B
+    sent = {
+        **WHOLE,
+        "words": ["Ta", "elab", "Saltis", "Lake", "."],
+        "form": ["sg n", "b", "sg in", "sg n", ""],
+        "head": [2, 0, 4, 2, 2],
+        "deprel": ["nsubj", "root", "flat", "obl", "punct"],
+        "ne_words": [[3]],
+    }
+    (p,) = capital_pairs(sent)
+    assert (p.deprel, p.direction, p.ne, p.a_inflected) == ("flat", "ab", "one", True)
+
+
+def test_pair_table():
+    table = pair_table([[WHOLE], [CUT, INITIAL]], min_n=1).set_index(["a", "b"])
+    salt_lake = table.loc[("salt", "lake")]
+    assert salt_lake["n"] == 2 and salt_lake["files"] == 2
+    assert salt_lake["flat"] == salt_lake["flat_ba"] == 2
+    assert salt_lake["same_span"] == salt_lake["flat_same"] == 1
+    assert salt_lake["one_in_ne"] == 1
+    assert salt_lake["cap_a"] == 2 and salt_lake["cap_b"] == 2
+    assert salt_lake["example"] == 1
+    lake_city = table.loc[("lake", "city")]
+    assert lake_city["no_arc"] == 2 and lake_city["same_loc"] == 2
+    assert lake_city["flat_same"] == 0
+    assert salt_lake["flat_same_loc"] == 1 and salt_lake["flat_one"] == 1
+    assert ("new", "york") not in table.index
+    assert pair_table([[WHOLE]], min_n=2).empty

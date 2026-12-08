@@ -16,3 +16,17 @@ WHOLE = {**WORDS, "ne_tag": ["LOC"], "ne_words": [[2, 3, 4]]}
 
 # the NE leaves out "Salt": Salt [[Lake Citys]], two roots, both flat to Salt
 CUT = {**WORDS, "ne_tag": ["LOC"], "ne_words": [[3, 4]]}
+
+# "„ New York kasvab ." New starts the sentence after a quote, so New York is
+# not counted as a capitalised bigram. York is flat to New, New is nsubj of kasvab.
+INITIAL = {
+    "text_id": 2,
+    "words": ["„", "New", "York", "kasvab", "."],
+    "lemma": ["„", "New", "York", "kasvama", "."],
+    "pos": ["Z", "H", "H", "V", "Z"],
+    "form": ["", "sg n", "sg n", "b", ""],
+    "head": [2, 4, 2, 0, 4],
+    "deprel": ["punct", "nsubj", "flat", "root", "punct"],
+    "ne_tag": ["LOC"],
+    "ne_words": [[1, 2]],
+}

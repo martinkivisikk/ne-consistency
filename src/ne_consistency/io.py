@@ -27,11 +27,19 @@ def iter_sentences(path: Path, max_id: int | None = None) -> Iterator[dict]:
         yield from pq.read_table(f, filters=filters).to_pylist()
 
 
-def corpus(n_files: int | None = None, chat: bool = False) -> Iterator[dict]:
-    """Yield the sentences of data/full, from the first n_files files or all of them, with a progress bar."""
+def corpus_parts(
+    n_files: int | None = None, chat: bool = False
+) -> Iterator[Iterator[dict]]:
+    """Yield one sentence iterator per file of data/full, from the first n_files files or all of them, with a progress bar."""
     files = sorted((DATA / "full").glob("*.parquet"))[:n_files]
     for f in tqdm(files, desc="files"):
-        yield from iter_sentences(f, max_id=None if chat else CHAT_START)
+        yield iter_sentences(f, max_id=None if chat else CHAT_START)
+
+
+def corpus(n_files: int | None = None, chat: bool = False) -> Iterator[dict]:
+    """Yield the sentences of data/full, from the first n_files files or all of them, with a progress bar."""
+    for part in corpus_parts(n_files, chat):
+        yield from part
 
 
 def load_ud(path: Path) -> list[dict]:
