@@ -112,6 +112,7 @@ class Pair(NamedTuple):
     ne: str  # "same" (one span), "diff" (two spans), "one" (only one word in an NE), "none"
     tag: str  # NE type of the shared span, "" unless ne is "same"
     a_inflected: bool  # A has a case other than nominative or genitive
+    sent_ne: bool  # the sentence has at least one NE span, anywhere
 
 
 def _sentence_start(sent: dict) -> int:
@@ -139,6 +140,7 @@ def capital_pairs(sent: dict) -> list[Pair]:
     # starts the sentence, not because it is a name, so it is never the left word.
     words, lemma = sent["words"], sent["lemma"]
     of = {i: k for k, s in enumerate(spans(sent)) for i in s.words}
+    sent_ne = bool(of)
     pairs = []
     for a in range(_sentence_start(sent) + 1, len(words) - 1):
         b = a + 1
@@ -170,6 +172,7 @@ def capital_pairs(sent: dict) -> list[Pair]:
                 ne=ne,
                 tag=tag,
                 a_inflected=case(sent, a) not in {None, "n", "g"},
+                sent_ne=sent_ne,
             )
         )
     return pairs
@@ -200,6 +203,11 @@ def _indicators(p: Pair, text_id: int) -> dict:
         "flat_diff": flat and p.ne == "diff",
         "flat_one": flat and p.ne == "one",
         "flat_no_ne": flat and p.ne == "none",
+        # a part of no_ne: the sentence has no NE at all. Those sentences are
+        # only read with io.corpus(no_ne=True), so n - no_ne_sent gives the
+        # counts over sentences with an NE (D1).
+        "no_ne_sent": not p.sent_ne,
+        "flat_no_ne_sent": flat and not p.sent_ne,
         "a_inflected": p.a_inflected,
     }
     if p.tag:

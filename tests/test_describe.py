@@ -1,4 +1,4 @@
-from sentences import CUT, INITIAL, WHOLE
+from sentences import CUT, INITIAL, NO_NE, WHOLE
 
 from ne_consistency.describe import (
     Context,
@@ -88,3 +88,19 @@ def test_pair_table():
     assert salt_lake["flat_same_loc"] == 1 and salt_lake["flat_one"] == 1
     assert ("new", "york") not in table.index
     assert pair_table([[WHOLE]], min_n=2).empty
+
+
+def test_pair_table_sentences_without_ne():
+    # CUT leaves Salt out of the NE, so its Salt Lake has no NE but its sentence has one
+    table = pair_table([[WHOLE, CUT, NO_NE]], min_n=1).set_index(["a", "b"])
+    salt_lake = table.loc[("salt", "lake")]
+    assert salt_lake["n"] == 3 and salt_lake["files"] == 1
+    assert salt_lake["no_ne"] == 1 and salt_lake["one_in_ne"] == 1
+    assert salt_lake["no_ne_sent"] == salt_lake["flat_no_ne_sent"] == 1
+    lake_city = table.loc[("lake", "city")]
+    assert lake_city["no_ne"] == lake_city["no_ne_sent"] == 1
+    assert lake_city["flat_no_ne_sent"] == 0
+    # n - no_ne_sent gives the counts over sentences with an NE
+    with_ne = pair_table([[WHOLE, CUT]], min_n=1).set_index(["a", "b"])
+    assert (table["n"] - table["no_ne_sent"]).equals(with_ne["n"])
+    assert with_ne["no_ne_sent"].sum() == 0

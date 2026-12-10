@@ -17,6 +17,9 @@ WHOLE = {**WORDS, "ne_tag": ["LOC"], "ne_words": [[2, 3, 4]]}
 # the NE leaves out "Salt": Salt [[Lake Citys]], two roots, both flat to Salt
 CUT = {**WORDS, "ne_tag": ["LOC"], "ne_words": [[3, 4]]}
 
+# the tagger found no NE anywhere in the sentence (a sentence of data/no_ne)
+NO_NE = {**WORDS, "text_id": 3, "ne_tag": [], "ne_words": []}
+
 # "„ New York kasvab ." New starts the sentence after a quote, so New York is
 # not counted as a capitalised bigram. York is flat to New, New is nsubj of kasvab.
 INITIAL = {
