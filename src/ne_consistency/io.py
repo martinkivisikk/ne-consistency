@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from itertools import chain
 from pathlib import Path
 
 import pandas as pd
@@ -28,17 +29,26 @@ def iter_sentences(path: Path, max_id: int | None = None) -> Iterator[dict]:
 
 
 def corpus_parts(
-    n_files: int | None = None, chat: bool = False
+    n_files: int | None = None, chat: bool = False, no_ne: bool = False
 ) -> Iterator[Iterator[dict]]:
-    """Yield one sentence iterator per file of data/full, from the first n_files files or all of them, with a progress bar."""
+    """Yield one sentence iterator per file of data/full, from the first n_files files or all of them, with a progress bar; with no_ne, each also yields the data/no_ne file of the same id range."""
+    # data/full and data/no_ne hold the same id ranges under the same file
+    # names, so a part covers the same stretch of the corpus either way. Within
+    # a part the sentences with an NE come first, so they are not in id order.
+    max_id = None if chat else CHAT_START
     files = sorted((DATA / "full").glob("*.parquet"))[:n_files]
     for f in tqdm(files, desc="files"):
-        yield iter_sentences(f, max_id=None if chat else CHAT_START)
+        part = iter_sentences(f, max_id)
+        if no_ne:
+            part = chain(part, iter_sentences(DATA / "no_ne" / f.name, max_id))
+        yield part
 
 
-def corpus(n_files: int | None = None, chat: bool = False) -> Iterator[dict]:
-    """Yield the sentences of data/full, from the first n_files files or all of them, with a progress bar."""
-    for part in corpus_parts(n_files, chat):
+def corpus(
+    n_files: int | None = None, chat: bool = False, no_ne: bool = False
+) -> Iterator[dict]:
+    """Yield the sentences of data/full (and of data/no_ne, if no_ne), from the first n_files files or all of them, with a progress bar."""
+    for part in corpus_parts(n_files, chat, no_ne):
         yield from part
 
 
