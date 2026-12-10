@@ -8,3 +8,4 @@ data/*
 .env
 !data/place_terms/
 !data/title_terms/
+!data/title_terms/*.csv
