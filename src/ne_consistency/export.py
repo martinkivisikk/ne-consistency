@@ -17,9 +17,11 @@ from estnltk.storage.postgres import (
     PgCollection,
     PostgresStorage,
     collection_table_identifier,
+    layer_table_identifier,
 )
 from estnltk.storage.postgres.queries.layer_query import LayerQuery
 from estnltk.storage.postgres.queries.missing_layer_query import MissingLayerQuery
+from estnltk.storage.postgres.queries.query import Query
 from estnltk.storage.postgres.queries.slice_query import SliceQuery
 from psycopg2.sql import SQL
 
@@ -72,10 +74,38 @@ def has_ne_query() -> LayerQuery:
     return query
 
 
-def ids_with_ne(collection: PgCollection, start: int, stop: int) -> set[int]:
-    """Return the ids in [start, stop) whose NE layer is not empty, by loading every sentence."""
-    selected = collection.select(SliceQuery(start, stop), layers=[NE_LAYER])
-    return {text_id for text_id, text in selected if len(text[NE_LAYER])}
+class EmptyLayerQuery(Query):
+    """A database query for sentences whose detached layer is stored but has no spans."""
+
+    # EstNLTK queries cannot be negated, so this selects the complement of
+    # has_ne_query directly. The NE layer table is not sparse: every sentence
+    # the tagger ran on has a row, with an empty span list when nothing was
+    # found. Sentences with no row at all (the text_id % 5 == 1 gap) are left
+    # out by the join on the layer table, so they never look like "no NE".
+    __slots__ = ["layer_name"]
+
+    def __init__(self, layer_name: str):
+        self.layer_name = layer_name
+
+    @property
+    def required_layers(self) -> set[str]:
+        return {self.layer_name}
+
+    def eval(self, collection: PgCollection) -> SQL:
+        table = layer_table_identifier(
+            collection.storage, collection.name, self.layer_name
+        )
+        return SQL("{}.data->'spans' = '[]'::jsonb").format(table)
+
+
+def ids_by_ne(
+    collection: PgCollection, start: int, stop: int
+) -> tuple[set[int], set[int]]:
+    """Return the ids in [start, stop) whose NE layer is not empty and those whose layer is empty, by loading every sentence."""
+    with_ne, without_ne = set(), set()
+    for text_id, text in collection.select(SliceQuery(start, stop), layers=[NE_LAYER]):
+        (with_ne if len(text[NE_LAYER]) else without_ne).add(text_id)
+    return with_ne, without_ne
 
 
 def count_missing_ne_layer(collection: PgCollection, start: int, stop: int) -> int:
@@ -99,12 +129,18 @@ def max_id(collection: PgCollection) -> int:
 
 
 def export_range(
-    collection: PgCollection, path: Path, start: int, stop: int, verify: bool = False
+    collection: PgCollection,
+    path: Path,
+    start: int,
+    stop: int,
+    verify: bool = False,
+    no_ne: bool = False,
 ) -> dict:
-    """Write the sentences with an NE whose ids are in [start, stop) to one Parquet file."""
+    """Write the sentences with an NE (or with an empty NE layer, if no_ne) whose ids are in [start, stop) to one Parquet file."""
     rows = []
+    query = EmptyLayerQuery(NE_LAYER) if no_ne else has_ne_query()
     selected = collection.select(
-        SliceQuery(start, stop) & has_ne_query(), layers=LAYERS, itersize=200
+        SliceQuery(start, stop) & query, layers=LAYERS, itersize=200
     )
     for text_id, text in selected:
         # Koondkorpus stores one sentence per Text, so the Text gives one record
@@ -115,8 +151,10 @@ def export_range(
     # The database query only finds the tags listed in NE_TAGS. Loading the NE
     # layer of every sentence is slow, but it shows that no sentence with an
     # NE was missed, which is why the query can be trusted for the rest.
-    if verify and {r["text_id"] for r in rows} != ids_with_ne(collection, start, stop):
-        raise ValueError(f"ids {start}-{stop}: the query missed or added sentences")
+    if verify:
+        with_ne, without_ne = ids_by_ne(collection, start, stop)
+        if {r["text_id"] for r in rows} != (without_ne if no_ne else with_ne):
+            raise ValueError(f"ids {start}-{stop}: the query missed or added sentences")
 
     stats = {
         "start": start,
@@ -136,8 +174,10 @@ def export_range(
     return stats
 
 
-def export_all(out: Path, part_size: int = 100_000, verify_every: int = 20) -> None:
-    """Export every sentence with an NE to out/, one file per part_size ids."""
+def export_all(
+    out: Path, part_size: int = 100_000, verify_every: int = 20, no_ne: bool = False
+) -> None:
+    """Export every sentence with an NE (or with an empty NE layer, if no_ne) to out/, one file per part_size ids."""
     out.mkdir(parents=True, exist_ok=True)
     storage = get_storage()
     try:
@@ -149,7 +189,7 @@ def export_all(out: Path, part_size: int = 100_000, verify_every: int = 20) -> N
             if path.exists():
                 continue
             verify = (start // part_size) % verify_every == 0
-            stats = export_range(collection, path, start, end, verify)
+            stats = export_range(collection, path, start, end, verify, no_ne)
             print(f"{path.name}: {stats['sentences']} sentences", flush=True)
     finally:
         storage.close()
@@ -257,6 +297,7 @@ def main() -> None:
             if not path.exists():
                 print(f"{path.name}: {export_ud(conllu_path, path)} sentences")
     export_all(DATA / "full")
+    export_all(DATA / "no_ne", no_ne=True)
 
 
 if __name__ == "__main__":
