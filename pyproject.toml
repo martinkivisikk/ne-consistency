@@ -25,6 +25,7 @@ build-backend = "uv_build"
 dev = [
     "ipykernel>=7.4.0",
     "jupyterlab>=4.6.6",
+    "matplotlib>=3.11.2",
     "nbstripout>=0.9.1",
     "pytest>=9.1.1",
     "ruff>=0.17.1",

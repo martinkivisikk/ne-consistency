@@ -1636,6 +1636,7 @@ dependencies = [
 dev = [
     { name = "ipykernel" },
     { name = "jupyterlab" },
+    { name = "matplotlib" },
     { name = "nbstripout" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1656,6 +1657,7 @@ requires-dist = [
 dev = [
     { name = "ipykernel", specifier = ">=7.4.0" },
     { name = "jupyterlab", specifier = ">=4.6.6" },
+    { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "nbstripout", specifier = ">=0.9.1" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "ruff", specifier = ">=0.17.1" },
